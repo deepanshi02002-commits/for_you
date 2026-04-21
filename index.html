@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>For You… 🎮</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Press Start 2P', monospace;
+    background: #87CEEB;
+    overflow: hidden;
+    height: 100vh;
+    width: 100%;
+    position: relative;
+  }
+
+  #screen1, #screen2 {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    transition: opacity 0.6s ease;
+  }
+
+  #screen2 { opacity: 0; pointer-events: none; }
+
+  .sky {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, #5BB8E8 0%, #87CEEB 50%, #FFD580 85%, #FFB347 100%);
+    image-rendering: pixelated;
+  }
+
+  .sun {
+    position: absolute;
+    top: 28px;
+    right: 80px;
+    width: 48px;
+    height: 48px;
+    background: #FFE44D;
+    box-shadow: 0 -8px 0 0 #FFE44D, 8px 0 0 0 #FFE44D, 0 8px 0 0 #FFE44D, -8px 0 0 0 #FFE44D,
+                -8px -8px 0 0 #FFE44D, 8px -8px 0 0 #FFE44D, 8px 8px 0 0 #FFE44D, -8px 8px 0 0 #FFE44D;
+    image-rendering: pixelated;
+    animation: sunPulse 2s steps(2) infinite;
+  }
+
+  @keyframes sunPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.85; }
+  }
+
+  .cloud {
+    position: absolute;
+    background: #FFFDE4;
+    image-rendering: pixelated;
+    animation: cloudFloat 8s steps(60) infinite;
+  }
+  .cloud::before, .cloud::after { content: ''; position: absolute; background: #FFFDE4; }
+
+  .c1 { width: 64px; height: 16px; top: 60px; left: 60px; animation-duration: 14s; }
+  .c1::before { width: 32px; height: 16px; top: -16px; left: 8px; }
+  .c1::after { width: 48px; height: 16px; top: -16px; left: 32px; }
+
+  .c2 { width: 48px; height: 16px; top: 100px; left: 300px; animation-duration: 18s; animation-delay: -4s; }
+  .c2::before { width: 32px; height: 16px; top: -16px; left: 8px; }
+  .c2::after { width: 24px; height: 16px; top: -16px; left: 48px; }
+
+  .c3 { width: 80px; height: 16px; top: 50px; right: 160px; animation-duration: 22s; animation-delay: -10s; }
+  .c3::before { width: 48px; height: 16px; top: -16px; left: 16px; }
+
+  @keyframes cloudFloat {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(12px); }
+  }
+
+  .ground {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 80px;
+    background: #5C9E44;
+    image-rendering: pixelated;
+  }
+  .ground::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    width: 100%;
+    height: 16px;
+    background: repeating-linear-gradient(90deg, #6BBF50 0px, #6BBF50 32px, #5C9E44 32px, #5C9E44 64px);
+  }
+  .ground::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 20px;
+    background: #7B4A2D;
+  }
+
+  .bush { position: absolute; bottom: 80px; background: #4A8F35; width: 32px; height: 24px; image-rendering: pixelated; }
+  .bush::before { content: ''; position: absolute; top: -16px; left: 0; width: 32px; height: 16px; background: #5C9E44; }
+  .bush1 { left: 40px; }
+  .bush2 { right: 60px; width: 48px; }
+  .bush2::before { width: 48px; }
+
+  .character-wrap {
+    position: absolute;
+    bottom: 88px;
+    left: 50%;
+    transform: translateX(-50%);
+    animation: idle 0.5s steps(2) infinite;
+    image-rendering: pixelated;
+    z-index: 10;
+  }
+
+  @keyframes idle {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50% { transform: translateX(-50%) translateY(-4px); }
+  }
+
+  @keyframes jump {
+    0% { transform: translateX(-50%) translateY(0); }
+    30% { transform: translateX(-50%) translateY(-48px); }
+    70% { transform: translateX(-50%) translateY(-48px); }
+    100% { transform: translateX(-50%) translateY(0); }
+  }
+
+  .character-wrap.jumping { animation: jump 0.6s steps(8) ease-in-out; }
+
+  .pixel-char { width: 32px; height: 48px; position: relative; image-rendering: pixelated; }
+  .px-hat { position: absolute; top: 0; left: 4px; width: 24px; height: 8px; background: #D32F2F; box-shadow: 0 -8px 0 0 #D32F2F, 4px -8px 0 0 #D32F2F, 8px -8px 0 0 #D32F2F; }
+  .px-face { position: absolute; top: 8px; left: 2px; width: 28px; height: 14px; background: #FFCC80; }
+  .px-face::before { content: ''; position: absolute; top: 4px; left: 4px; width: 6px; height: 4px; background: #5D4037; box-shadow: 12px 0 0 #5D4037; }
+  .px-body { position: absolute; top: 22px; left: 2px; width: 28px; height: 14px; background: #1565C0; }
+  .px-overall { position: absolute; top: 24px; left: 4px; width: 8px; height: 8px; background: #D32F2F; box-shadow: 12px 0 0 #D32F2F; }
+  .px-legs { position: absolute; top: 36px; left: 4px; width: 10px; height: 10px; background: #D32F2F; box-shadow: 14px 0 0 #D32F2F; }
+  .px-legs::after { content: ''; position: absolute; top: 8px; left: 0; width: 10px; height: 4px; background: #4E342E; box-shadow: 14px 0 0 #4E342E; }
+
+  .sparkle { position: absolute; width: 8px; height: 8px; background: #FFE44D; image-rendering: pixelated; animation: sparkleFloat 3s steps(6) infinite; opacity: 0.8; }
+  @keyframes sparkleFloat {
+    0% { transform: translateY(0) scale(1); opacity: 0.8; }
+    50% { transform: translateY(-12px) scale(1.2); opacity: 1; }
+    100% { transform: translateY(0) scale(1); opacity: 0.8; }
+  }
+  .sp1 { top: 120px; left: 80px; }
+  .sp2 { top: 160px; right: 100px; animation-delay: 1s; }
+  .sp3 { top: 200px; left: 200px; animation-delay: 0.5s; background: #FF8A65; }
+  .sp4 { top: 80px; left: 160px; animation-delay: 1.5s; background: #CE93D8; }
+  .sp5 { top: 90px; right: 180px; animation-delay: 2s; }
+
+  .for-you-text {
+    position: absolute;
+    top: 180px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #4A2C0A;
+    font-size: 10px;
+    text-align: center;
+    letter-spacing: 2px;
+    text-shadow: 2px 2px 0 #FFE0A0;
+    white-space: nowrap;
+    z-index: 5;
+  }
+
+  .start-btn {
+    position: absolute;
+    bottom: 200px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    background: #FFE44D;
+    color: #3A1C00;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    padding: 10px 20px;
+    border: none;
+    cursor: pointer;
+    image-rendering: pixelated;
+    box-shadow: 4px 0 0 #B8A000, 0 4px 0 #B8A000, 4px 4px 0 #B8A000, -4px 0 0 #FFF08A, 0 -4px 0 #FFF08A;
+    animation: btnBlink 1s steps(2) infinite;
+    outline: none;
+    letter-spacing: 1px;
+  }
+  .start-btn:hover { background: #FFF08A; transform: translateX(-50%) scale(1.05); animation: none; }
+  .start-btn:active { transform: translateX(-50%) translateY(4px); box-shadow: 2px 0 0 #B8A000, 0 2px 0 #B8A000, 2px 2px 0 #B8A000; }
+  @keyframes btnBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+
+  /* ===== SCREEN 2 ===== */
+  .sky2 {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, #FF8C42 0%, #FFB347 40%, #FFDE7D 75%, #FFF3B0 100%);
+  }
+
+  .ground2 { position: absolute; bottom: 0; width: 100%; height: 60px; background: #8B5E3C; }
+  .ground2::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    width: 100%;
+    height: 12px;
+    background: repeating-linear-gradient(90deg, #A0704A 0, #A0704A 24px, #8B5E3C 24px, #8B5E3C 48px);
+  }
+
+  .msg-box {
+    position: absolute;
+    top: 60px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 85%;
+    max-width: 480px;
+    background: #FFFDE4;
+    z-index: 10;
+    padding: 20px 24px 20px;
+    box-shadow: 6px 0 0 #C8A84B, 0 6px 0 #C8A84B, 6px 6px 0 #C8A84B, -6px 0 0 #FFF8A0, 0 -6px 0 #FFF8A0;
+    image-rendering: pixelated;
+  }
+
+  .msg-box-title {
+    font-size: 7px;
+    color: #B05E0D;
+    margin-bottom: 14px;
+    letter-spacing: 2px;
+    border-bottom: 4px solid #FFD580;
+    padding-bottom: 8px;
+    text-shadow: 1px 1px 0 #FFE0A0;
+  }
+
+  .msg-line {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 7px;
+    color: #3A1C00;
+    line-height: 2.2;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  .msg-line.visible { opacity: 1; transform: translateY(0); }
+  .msg-line.spacer { height: 10px; }
+  .msg-line.signature { margin-top: 12px; color: #B05E0D; font-size: 6px; }
+
+  /* ===== PS BUTTON ===== */
+  .ps-btn-wrap {
+    position: absolute;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 20;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+    white-space: nowrap;
+  }
+  .ps-btn-wrap.visible { opacity: 1; }
+
+  .ps-btn {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 7px;
+    background: #FF8A65;
+    color: #3A1C00;
+    border: none;
+    padding: 10px 16px;
+    cursor: pointer;
+    image-rendering: pixelated;
+    box-shadow: 4px 0 0 #C04F28, 0 4px 0 #C04F28, 4px 4px 0 #C04F28, -4px 0 0 #FFAB91, 0 -4px 0 #FFAB91;
+    animation: btnBlink 1.5s steps(2) infinite;
+    outline: none;
+    letter-spacing: 1px;
+  }
+  .ps-btn:hover { background: #FFAB91; animation: none; transform: scale(1.05); }
+  .ps-btn:active { transform: translateY(4px); box-shadow: 2px 0 0 #C04F28, 0 2px 0 #C04F28, 2px 2px 0 #C04F28; }
+
+  /* ===== PS POPUP ===== */
+  .ps-popup {
+    display: none;
+    position: absolute;
+    bottom: 140px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 30;
+    background: #FFFDE4;
+    width: 80%;
+    max-width: 420px;
+    padding: 16px 20px;
+    box-shadow: 6px 0 0 #C8A84B, 0 6px 0 #C8A84B, 6px 6px 0 #C8A84B, -6px 0 0 #FFF8A0, 0 -6px 0 #FFF8A0;
+    text-align: center;
+    animation: popIn 0.3s steps(4) ease-out;
+  }
+  .ps-popup.show { display: block; }
+
+  @keyframes popIn {
+    0% { transform: translateX(-50%) scale(0.8); opacity: 0; }
+    100% { transform: translateX(-50%) scale(1); opacity: 1; }
+  }
+
+  .ps-popup-text {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 7px;
+    color: #3A1C00;
+    line-height: 2.2;
+  }
+  .ps-popup-text span {
+    color: #B05E0D;
+  }
+
+  .ps-close {
+    margin-top: 12px;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 6px;
+    background: #FFE44D;
+    color: #3A1C00;
+    border: none;
+    padding: 8px 14px;
+    cursor: pointer;
+    box-shadow: 3px 0 0 #B8A000, 0 3px 0 #B8A000, 3px 3px 0 #B8A000;
+    outline: none;
+  }
+  .ps-close:hover { background: #FFF08A; }
+
+  .char2-wrap {
+    position: absolute;
+    bottom: 68px;
+    left: 50%;
+    transform: translateX(-50%);
+    animation: idle 0.5s steps(2) infinite;
+    image-rendering: pixelated;
+    z-index: 10;
+  }
+
+  .pxstar { position: absolute; width: 6px; height: 6px; background: #FFE44D; image-rendering: pixelated; animation: starTwink 1.5s steps(2) infinite; }
+  .pxstar::before { content: ''; position: absolute; top: -6px; left: 0; width: 6px; height: 6px; background: inherit; }
+  @keyframes starTwink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+  .ps1 { top: 22px; left: 50px; }
+  .ps2 { top: 40px; left: 180px; animation-delay: 0.5s; }
+  .ps3 { top: 18px; right: 100px; animation-delay: 1s; }
+  .ps4 { top: 50px; right: 200px; animation-delay: 0.2s; }
+  .ps5 { top: 30px; left: 320px; animation-delay: 0.8s; }
+</style>
+</head>
+<body>
+
+<!-- SCREEN 1 -->
+<div id="screen1">
+  <div class="sky"></div>
+  <div class="sun"></div>
+  <div class="cloud c1"></div>
+  <div class="cloud c2"></div>
+  <div class="cloud c3"></div>
+  <div class="sparkle sp1"></div>
+  <div class="sparkle sp2"></div>
+  <div class="sparkle sp3"></div>
+  <div class="sparkle sp4"></div>
+  <div class="sparkle sp5"></div>
+  <div class="ground"></div>
+  <div class="bush bush1"></div>
+  <div class="bush bush2"></div>
+  <div class="for-you-text">✦ FOR YOU… ✦</div>
+  <div class="character-wrap" id="char1">
+    <div class="pixel-char">
+      <div class="px-hat"></div>
+      <div class="px-face"></div>
+      <div class="px-body"></div>
+      <div class="px-overall"></div>
+      <div class="px-legs"></div>
+    </div>
+  </div>
+  <button class="start-btn" id="startBtn" onclick="handleStart()">You might want to press this…</button>
+</div>
+
+<!-- SCREEN 2 -->
+<div id="screen2">
+  <div class="sky2"></div>
+  <div class="pxstar ps1"></div>
+  <div class="pxstar ps2"></div>
+  <div class="pxstar ps3"></div>
+  <div class="pxstar ps4"></div>
+  <div class="pxstar ps5"></div>
+  <div class="ground2"></div>
+
+  <div class="char2-wrap">
+    <div class="pixel-char">
+      <div class="px-hat"></div>
+      <div class="px-face"></div>
+      <div class="px-body"></div>
+      <div class="px-overall"></div>
+      <div class="px-legs"></div>
+    </div>
+  </div>
+
+  <div class="msg-box" id="msgBox">
+    <div class="msg-box-title">✉ Hey YOU.....</div>
+    <div class="msg-line" id="m1">You've got this.</div>
+    <div class="msg-line spacer" id="m2"></div>
+    <div class="msg-line" id="m3">You've done so well already.</div>
+    <div class="msg-line" id="m4">And you're still showing up.</div>
+    <div class="msg-line spacer" id="m5"></div>
+    <div class="msg-line" id="m6">All those days, all that effort</div>
+    <div class="msg-line" id="m7">it's about to mean something.</div>
+    <div class="msg-line spacer" id="m8"></div>
+    <div class="msg-line" id="m9">Go do amazing</div>
+    <div class="msg-line" id="m10">on your exam.</div>
+    <div class="msg-line spacer" id="m11"></div>
+    <div class="msg-line signature" id="m12">— from someone who believes in you ✨</div>
+  </div>
+
+  <!-- PS BUTTON -->
+  <div class="ps-btn-wrap" id="psBtnWrap">
+    <button class="ps-btn" onclick="showPS()">📜 P.S. wait, read this too</button>
+  </div>
+
+  <!-- PS POPUP -->
+  <div class="ps-popup" id="psPopup">
+    <div class="ps-popup-text">
+      <span>P.S.</span> This is absolutely,<br>
+      100%, definitively<br><br>
+      <span>NOT a proposal.</span><br><br>
+      Just a human rooting<br>
+      for another human. 😅
+      ....unless you think I should make one? 👀<br><br>
+      Now go ace that exam! 🎮
+    </div>
+    <button class="ps-close" onclick="closePS()">OK, haha 😂</button>
+  </div>
+</div>
+
+<script>
+const AudioContext = window.AudioContext || window.webkitAudioContext;
+
+function playCoin() {
+  try {
+    const ctx = new AudioContext();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = 'square';
+    const t = ctx.currentTime;
+    osc.frequency.setValueAtTime(523, t);
+    osc.frequency.setValueAtTime(659, t + 0.07);
+    osc.frequency.setValueAtTime(784, t + 0.14);
+    osc.frequency.setValueAtTime(1047, t + 0.21);
+    gain.gain.setValueAtTime(0.2, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+    osc.start(t);
+    osc.stop(t + 0.5);
+  } catch(e) {}
+}
+
+function playLevelUp() {
+  try {
+    const ctx = new AudioContext();
+    const notes = [523, 659, 784, 1047, 1319];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = 'square';
+      const t = ctx.currentTime + i * 0.1;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.15, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+      osc.start(t);
+      osc.stop(t + 0.2);
+    });
+  } catch(e) {}
+}
+
+function playPop() {
+  try {
+    const ctx = new AudioContext();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = 'square';
+    const t = ctx.currentTime;
+    osc.frequency.setValueAtTime(880, t);
+    osc.frequency.setValueAtTime(660, t + 0.08);
+    osc.frequency.setValueAtTime(440, t + 0.16);
+    gain.gain.setValueAtTime(0.15, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+    osc.start(t);
+    osc.stop(t + 0.3);
+  } catch(e) {}
+}
+
+function handleStart() {
+  const char = document.getElementById('char1');
+  const btn = document.getElementById('startBtn');
+  btn.disabled = true;
+  btn.style.opacity = '0.5';
+  btn.style.animation = 'none';
+
+  playCoin();
+  char.classList.add('jumping');
+
+  setTimeout(() => {
+    playLevelUp();
+    const s1 = document.getElementById('screen1');
+    const s2 = document.getElementById('screen2');
+    s1.style.opacity = '0';
+    s1.style.pointerEvents = 'none';
+    s2.style.opacity = '1';
+    s2.style.pointerEvents = 'all';
+
+    const lines = ['m1','m2','m3','m4','m5','m6','m7','m8','m9','m10','m11','m12'];
+    lines.forEach((id, i) => {
+      setTimeout(() => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('visible');
+      }, 300 + i * 250);
+    });
+
+    // Show PS button after all lines appear
+    setTimeout(() => {
+      document.getElementById('psBtnWrap').classList.add('visible');
+    }, 300 + lines.length * 250 + 400);
+
+  }, 700);
+}
+
+function showPS() {
+  playPop();
+  document.getElementById('psPopup').classList.add('show');
+}
+
+function closePS() {
+  playCoin();
+  document.getElementById('psPopup').classList.remove('show');
+}
+</script>
+
+</body>
+</html>
